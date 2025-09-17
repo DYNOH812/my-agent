@@ -12,7 +12,7 @@ const fileChange = z.object({
 
 type FileChange = z.infer<typeof fileChange>;
 
-async function getFileChangesInDirectory({ rootDir }: FileChange) {
+export async function getFileChangesInDirectory({ rootDir }: FileChange) {
   const git = simpleGit(rootDir);
   const summary = await git.diffSummary();
   const diffs: { file: string; diff: string }[] = [];
@@ -42,12 +42,19 @@ const commitMessageInput = z.object({
 
 type CommitMessageInput = z.infer<typeof commitMessageInput>;
 
-async function generateCommitMessage({ rootDir, style }: CommitMessageInput) {
+export async function generateCommitMessage({ rootDir, style }: CommitMessageInput) {
 	const git = simpleGit(rootDir);
 	const summary = await git.diffSummary();
-	const files = summary.files
-		.filter((f) => !excludeFiles.includes(f.file))
-		.map((f) => ({ file: f.file, insertions: f.insertions, deletions: f.deletions }));
+  const files = summary.files
+    .filter((f) => !excludeFiles.includes(f.file))
+    .map((f) => {
+      const anyFile = f as unknown as { insertions?: number; deletions?: number; file: string };
+      return {
+        file: f.file,
+        insertions: Number(anyFile.insertions ?? 0),
+        deletions: Number(anyFile.deletions ?? 0),
+      };
+    });
 
 	const totalInsertions = files.reduce((acc, f) => acc + (f.insertions || 0), 0);
 	const totalDeletions = files.reduce((acc, f) => acc + (f.deletions || 0), 0);
@@ -91,7 +98,7 @@ const writeMarkdownInput = z.object({
 
 type WriteMarkdownInput = z.infer<typeof writeMarkdownInput>;
 
-async function writeMarkdownFile({ rootDir, fileName, content }: WriteMarkdownInput) {
+export async function writeMarkdownFile({ rootDir, fileName, content }: WriteMarkdownInput) {
 	const targetPath = join(rootDir, fileName);
 	await writeFile(targetPath, content, { encoding: "utf8" });
 	return { path: targetPath };
