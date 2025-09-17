@@ -1,10 +1,27 @@
-import {generateText} from "ai";
-import {google} from "@ai-sdk/google";
+import { stepCountIs, streamText } from "ai";
+import { google } from "@ai-sdk/google";
+import { SYSTEM_PROMPT } from "./prompts";
+import { getFileChangesInDirectoryTool, generateCommitMessageTool, writeMarkdownFileTool } from "./tools";
 
-//specify the model to use for generating texts
-const {text} = await generateText({
+const codeReviewAgent = async (prompt: string) => {
+  const result = streamText({
     model: google("models/gemini-2.5-flash"),
-    prompt: "What is the capital of Kenya?",
-});
+    prompt,
+    system: SYSTEM_PROMPT,
+    tools: {
+      getFileChangesInDirectoryTool: getFileChangesInDirectoryTool,
+      generateCommitMessageTool: generateCommitMessageTool,
+      writeMarkdownFileTool: writeMarkdownFileTool,
+    },
+    stopWhen: stepCountIs(10),
+  });
 
-console.log(text);
+  for await (const chunk of result.textStream) {
+    process.stdout.write(chunk);
+  }
+};
+
+// Specify which directory the code review agent should review changes in your prompt
+await codeReviewAgent(
+  "Review the code changes in '../my-agent' directory, make your reviews and suggestions file by file",
+);
