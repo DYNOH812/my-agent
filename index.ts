@@ -5,7 +5,9 @@ import { getFileChangesInDirectoryTool, generateCommitMessageTool, writeMarkdown
 
 const codeReviewAgent = async (prompt: string) => {
   const result = streamText({
-    model: google("models/gemini-2.5-flash"),
+    model: google("models/gemini-2.5-flash", {
+      apiKey: process.env.GOOGLE_GENERATIVE_AI_API_KEY ?? process.env.GOOGLE_API_KEY,
+    }),
     prompt,
     system: SYSTEM_PROMPT,
     tools: {
